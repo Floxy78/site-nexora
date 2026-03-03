@@ -1,0 +1,2111 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SGDN — Système de Gestion Documentaire National</title>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@300;400;600;700&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root {
+  --bleu: #003189;
+  --bleu-fonce: #001f5c;
+  --bleu-clair: #1a4aad;
+  --bleu-pale: #e8edf8;
+  --gris: #4a5568;
+  --gris-clair: #f0f2f7;
+  --gris-bordure: #d1d9e6;
+  --blanc: #ffffff;
+  --rouge: #c0392b;
+  --vert: #1a7a4a;
+  --or: #b8860b;
+  --sidebar: 260px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Source Sans 3', sans-serif;
+  background: var(--gris-clair);
+  color: #1a2744;
+  min-height: 100vh;
+  display: flex;
+}
+
+/* ===== SIDEBAR ===== */
+#sidebar {
+  width: var(--sidebar);
+  background: var(--bleu-fonce);
+  min-height: 100vh;
+  position: fixed;
+  left: 0; top: 0;
+  display: flex;
+  flex-direction: column;
+  z-index: 100;
+  box-shadow: 4px 0 20px rgba(0,0,0,0.3);
+}
+.sidebar-header {
+  padding: 20px 16px 16px;
+  border-bottom: 1px solid rgba(255,255,255,0.1);
+  background: rgba(0,0,0,0.2);
+}
+.logo-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.logo-badge {
+  width: 44px; height: 44px;
+  background: var(--blanc);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  position: relative;
+}
+.logo-badge::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 2px solid var(--bleu);
+  border-radius: 50%;
+}
+.logo-icon {
+  font-size: 18px;
+  color: var(--bleu-fonce);
+  z-index: 1;
+}
+.logo-text { color: var(--blanc); }
+.logo-text .main { font-size: 13px; font-weight: 700; letter-spacing: 0.5px; line-height: 1.2; }
+.logo-text .sub { font-size: 9px; font-weight: 300; color: rgba(255,255,255,0.6); letter-spacing: 1px; text-transform: uppercase; }
+.rf-text {
+  font-size: 8px; color: rgba(255,255,255,0.45);
+  text-align: center;
+  margin-top: 8px;
+  letter-spacing: 1.5px;
+  font-style: italic;
+  font-family: 'Source Serif 4', serif;
+}
+
+.nav-section-title {
+  font-size: 9px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.35);
+  padding: 16px 16px 6px;
+  font-weight: 600;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  color: rgba(255,255,255,0.75);
+  cursor: pointer;
+  transition: all 0.15s;
+  font-size: 13px;
+  font-weight: 400;
+  border-left: 3px solid transparent;
+  text-decoration: none;
+}
+.nav-item:hover {
+  background: rgba(255,255,255,0.08);
+  color: var(--blanc);
+  border-left-color: rgba(255,255,255,0.3);
+}
+.nav-item.active {
+  background: rgba(255,255,255,0.12);
+  color: var(--blanc);
+  border-left-color: #6b9fff;
+  font-weight: 600;
+}
+.nav-icon { font-size: 15px; width: 18px; text-align: center; }
+
+.sidebar-footer {
+  margin-top: auto;
+  padding: 12px 16px;
+  border-top: 1px solid rgba(255,255,255,0.1);
+}
+.agent-card {
+  background: rgba(255,255,255,0.07);
+  border-radius: 6px;
+  padding: 10px 12px;
+  cursor: pointer;
+}
+.agent-card:hover { background: rgba(255,255,255,0.12); }
+.agent-name { font-size: 12px; font-weight: 600; color: var(--blanc); }
+.agent-grade { font-size: 10px; color: rgba(255,255,255,0.5); letter-spacing: 0.5px; }
+.agent-rio { font-size: 10px; color: #6b9fff; font-family: monospace; }
+
+/* ===== MAIN ===== */
+#main {
+  margin-left: var(--sidebar);
+  flex: 1;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+.topbar {
+  background: var(--blanc);
+  border-bottom: 1px solid var(--gris-bordure);
+  padding: 0 28px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky; top: 0; z-index: 50;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+.topbar-left { display: flex; align-items: center; gap: 16px; }
+.page-title { font-size: 15px; font-weight: 700; color: var(--bleu-fonce); }
+.page-subtitle { font-size: 11px; color: var(--gris); }
+.topbar-right { display: flex; align-items: center; gap: 12px; }
+.status-badge {
+  background: #e8f5e8; color: var(--vert);
+  font-size: 11px; font-weight: 600;
+  padding: 3px 10px; border-radius: 20px;
+  border: 1px solid #b8ddb8;
+}
+.datetime { font-size: 11px; color: var(--gris); font-family: monospace; }
+
+/* ===== CONTENT ===== */
+.content { padding: 24px 28px; flex: 1; }
+
+/* ===== PAGE SECTIONS ===== */
+.page-section { display: none; }
+.page-section.active { display: block; }
+
+/* ===== CARDS ===== */
+.card {
+  background: var(--blanc);
+  border: 1px solid var(--gris-bordure);
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+.card-header {
+  background: var(--bleu-fonce);
+  color: var(--blanc);
+  padding: 12px 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+.card-header .icon { font-size: 16px; }
+.card-body { padding: 20px 18px; }
+
+/* ===== DASHBOARD ===== */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.stat-box {
+  background: var(--blanc);
+  border: 1px solid var(--gris-bordure);
+  border-radius: 8px;
+  padding: 18px;
+  border-top: 3px solid var(--bleu);
+}
+.stat-box.rouge { border-top-color: var(--rouge); }
+.stat-box.vert { border-top-color: var(--vert); }
+.stat-box.or { border-top-color: var(--or); }
+.stat-num { font-size: 32px; font-weight: 700; color: var(--bleu-fonce); line-height: 1; }
+.stat-box.rouge .stat-num { color: var(--rouge); }
+.stat-box.vert .stat-num { color: var(--vert); }
+.stat-box.or .stat-num { color: var(--or); }
+.stat-label { font-size: 11px; color: var(--gris); margin-top: 4px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; }
+
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+
+/* ===== TABLE ===== */
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+thead tr { background: var(--bleu-pale); }
+th { padding: 9px 12px; text-align: left; font-weight: 700; font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase; color: var(--bleu-fonce); border-bottom: 2px solid var(--bleu); }
+td { padding: 9px 12px; border-bottom: 1px solid var(--gris-bordure); color: #2d3748; }
+tr:hover td { background: var(--bleu-pale); }
+.tag {
+  display: inline-block;
+  padding: 2px 8px; border-radius: 4px;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.3px;
+}
+.tag-bleu { background: #dbeafe; color: #1e40af; }
+.tag-rouge { background: #fee2e2; color: #991b1b; }
+.tag-vert { background: #dcfce7; color: #166534; }
+.tag-or { background: #fef3c7; color: #92400e; }
+.tag-gris { background: #f1f5f9; color: #475569; }
+
+/* ===== FORMS ===== */
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.form-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+.form-group { display: flex; flex-direction: column; gap: 5px; }
+.form-group.full { grid-column: 1 / -1; }
+label { font-size: 11px; font-weight: 700; color: var(--bleu-fonce); letter-spacing: 0.5px; text-transform: uppercase; }
+input, select, textarea {
+  border: 1px solid var(--gris-bordure);
+  border-radius: 4px;
+  padding: 8px 10px;
+  font-size: 13px;
+  font-family: 'Source Sans 3', sans-serif;
+  color: #1a2744;
+  background: var(--blanc);
+  transition: border-color 0.15s;
+}
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--bleu);
+  box-shadow: 0 0 0 3px rgba(0,49,137,0.1);
+}
+textarea { resize: vertical; min-height: 80px; }
+.form-sep { grid-column: 1 / -1; border: none; border-top: 1px solid var(--gris-bordure); margin: 6px 0; }
+
+/* ===== BUTTONS ===== */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 9px 18px;
+  border-radius: 4px;
+  font-size: 12px; font-weight: 700;
+  cursor: pointer;
+  border: none;
+  transition: all 0.15s;
+  letter-spacing: 0.3px;
+  font-family: 'Source Sans 3', sans-serif;
+}
+.btn-primary { background: var(--bleu); color: var(--blanc); }
+.btn-primary:hover { background: var(--bleu-clair); }
+.btn-danger { background: var(--rouge); color: var(--blanc); }
+.btn-danger:hover { background: #a93226; }
+.btn-success { background: var(--vert); color: var(--blanc); }
+.btn-success:hover { background: #155a37; }
+.btn-secondary {
+  background: var(--blanc); color: var(--bleu-fonce);
+  border: 1px solid var(--gris-bordure);
+}
+.btn-secondary:hover { background: var(--bleu-pale); }
+.btn-sm { padding: 5px 12px; font-size: 11px; }
+.btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--gris-bordure); }
+
+/* ===== ALERT ===== */
+.alert {
+  border-radius: 4px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  font-size: 12.5px;
+  display: flex; align-items: center; gap: 8px;
+}
+.alert-info { background: var(--bleu-pale); color: var(--bleu-fonce); border-left: 3px solid var(--bleu); }
+.alert-success { background: #dcfce7; color: #14532d; border-left: 3px solid var(--vert); }
+.alert-danger { background: #fee2e2; color: #7f1d1d; border-left: 3px solid var(--rouge); }
+
+/* ===== SECTION HEADER ===== */
+.section-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--bleu-fonce);
+  margin-bottom: 4px;
+  font-family: 'Source Serif 4', serif;
+}
+.section-sub {
+  font-size: 12px;
+  color: var(--gris);
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 2px solid var(--bleu-pale);
+}
+.num-proc {
+  font-family: monospace;
+  font-size: 11px;
+  background: var(--bleu-pale);
+  color: var(--bleu-fonce);
+  padding: 2px 8px;
+  border-radius: 3px;
+  font-weight: 700;
+}
+
+/* ===== MODAL ===== */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.6);
+  z-index: 1000;
+  display: none;
+  align-items: center; justify-content: center;
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: var(--blanc);
+  border-radius: 8px;
+  width: 90%; max-width: 640px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+}
+.modal-header {
+  background: var(--bleu-fonce);
+  color: var(--blanc);
+  padding: 16px 20px;
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 14px; font-weight: 700;
+}
+.modal-close { cursor: pointer; font-size: 20px; color: rgba(255,255,255,0.7); }
+.modal-close:hover { color: var(--blanc); }
+.modal-body { padding: 20px; }
+
+/* ===== PDF TOAST ===== */
+.toast {
+  position: fixed; bottom: 24px; right: 24px;
+  background: var(--vert); color: var(--blanc);
+  padding: 12px 20px; border-radius: 6px;
+  font-size: 13px; font-weight: 600;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+  z-index: 9999;
+  transform: translateY(80px); opacity: 0;
+  transition: all 0.3s;
+}
+.toast.show { transform: translateY(0); opacity: 1; }
+
+/* ===== PROC NUMBER GEN ===== */
+.proc-auto {
+  font-family: monospace;
+  background: #f8fafc;
+  border: 1px dashed var(--bleu);
+  border-radius: 4px;
+  padding: 8px 10px;
+  font-size: 13px;
+  color: var(--bleu);
+  font-weight: 600;
+}
+
+/* ===== SEARCH ===== */
+.search-bar {
+  display: flex; gap: 10px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.search-bar input { flex: 1; min-width: 200px; }
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 900px) {
+  :root { --sidebar: 56px; }
+  .logo-text, .nav-item span, .agent-name, .agent-grade, .agent-rio, .nav-section-title, .rf-text { display: none; }
+  .sidebar-header { padding: 12px; }
+  .nav-item { padding: 12px; justify-content: center; }
+  .nav-icon { width: auto; font-size: 18px; }
+  .stats-grid { grid-template-columns: 1fr 1fr; }
+  .grid-2 { grid-template-columns: 1fr; }
+  .form-grid { grid-template-columns: 1fr; }
+  .form-grid-3 { grid-template-columns: 1fr 1fr; }
+  .content { padding: 16px; }
+  .topbar { padding: 0 16px; }
+}
+@media (max-width: 600px) {
+  .stats-grid { grid-template-columns: 1fr; }
+  .form-grid-3 { grid-template-columns: 1fr; }
+}
+
+/* Visa badge */
+.visa-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: #fff7e6; border: 1px solid #f0c060;
+  color: #7a4a00; padding: 4px 12px; border-radius: 4px;
+  font-size: 11px; font-weight: 700;
+}
+.visa-badge.signed { background: #e8f5e8; border-color: #80cc80; color: #1a6a1a; }
+
+.separator { border: none; border-top: 1px solid var(--gris-bordure); margin: 20px 0; }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav id="sidebar">
+  <div class="sidebar-header">
+    <div class="logo-row">
+      <div class="logo-badge"><span class="logo-icon">🛡️</span></div>
+      <div class="logo-text">
+        <div class="main">POLICE NATIONALE</div>
+        <div class="sub">Système documentaire</div>
+      </div>
+    </div>
+    <div class="rf-text">Liberté • Égalité • Fraternité</div>
+  </div>
+
+  <div class="nav-section-title"><span>Navigation</span></div>
+
+  <div class="nav-item active" onclick="showPage('accueil')">
+    <span class="nav-icon">🏠</span><span>Accueil / Tableau de bord</span>
+  </div>
+  <div class="nav-item" onclick="showPage('mc')">
+    <span class="nav-icon">📋</span><span>Main Courante</span>
+  </div>
+  <div class="nav-item" onclick="showPage('pv')">
+    <span class="nav-icon">📄</span><span>PV d'Interpellation</span>
+  </div>
+  <div class="nav-item" onclick="showPage('patrouille')">
+    <span class="nav-icon">🚔</span><span>Patrouille / Vacation</span>
+  </div>
+  <div class="nav-item" onclick="showPage('gav')">
+    <span class="nav-icon">🔒</span><span>Garde à Vue / Audition</span>
+  </div>
+  <div class="nav-item" onclick="showPage('force')">
+    <span class="nav-icon">⚠️</span><span>Rapport d'Usage de Force</span>
+  </div>
+  <div class="nav-item" onclick="showPage('intervention')">
+    <span class="nav-icon">🚨</span><span>Rapport d'Intervention</span>
+  </div>
+
+  <div class="nav-section-title"><span>Archives</span></div>
+  <div class="nav-item" onclick="showPage('archives')">
+    <span class="nav-icon">🗂️</span><span>Recherche / Archives</span>
+  </div>
+  <div class="nav-item" onclick="showPage('agents')">
+    <span class="nav-icon">👮</span><span>Gestion des agents</span>
+  </div>
+
+  <div class="sidebar-footer">
+    <div class="agent-card" onclick="showPage('profil')">
+      <div class="agent-name" id="sb-name">Martin DUPONT</div>
+      <div class="agent-grade" id="sb-grade">Brigadier-Chef</div>
+      <div class="agent-rio" id="sb-rio">RIO : 4521687</div>
+    </div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<div id="main">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <div>
+        <div class="page-title" id="topbar-title">Tableau de bord</div>
+        <div class="page-subtitle">Système de Gestion Documentaire National — DGPN</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span class="status-badge">⬤ SERVICE ACTIF</span>
+      <span class="datetime" id="clock">--:--:--</span>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ===== ACCUEIL ===== -->
+    <div id="page-accueil" class="page-section active">
+      <div class="section-title">Tableau de bord opérationnel</div>
+      <div class="section-sub" id="dashboard-date">Chargement...</div>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-num" id="stat-pv">0</div>
+          <div class="stat-label">PV créés</div>
+        </div>
+        <div class="stat-box rouge">
+          <div class="stat-num" id="stat-gav">0</div>
+          <div class="stat-label">Gardes à vue</div>
+        </div>
+        <div class="stat-box vert">
+          <div class="stat-num" id="stat-pat">0</div>
+          <div class="stat-label">Patrouilles</div>
+        </div>
+        <div class="stat-box or">
+          <div class="stat-num" id="stat-force">0</div>
+          <div class="stat-label">Rapports de force</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><span class="icon">📋</span> Dernières entrées main courante</div>
+          <div class="card-body">
+            <table>
+              <thead><tr><th>Heure</th><th>Agent</th><th>Résumé</th></tr></thead>
+              <tbody id="mc-table-dash">
+                <tr><td colspan="3" style="text-align:center;color:#aaa;padding:20px">Aucune entrée</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="icon">🚨</span> Alertes & Patrouilles en cours</div>
+          <div class="card-body">
+            <table>
+              <thead><tr><th>Agent</th><th>Véhicule</th><th>Indicatif</th><th>Statut</th></tr></thead>
+              <tbody id="pat-table-dash">
+                <tr><td colspan="4" style="text-align:center;color:#aaa;padding:20px">Aucune patrouille</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="icon">📁</span> Derniers rapports générés</div>
+        <div class="card-body">
+          <table>
+            <thead><tr><th>N° Procédure</th><th>Type</th><th>Agent</th><th>Date</th><th>Statut</th><th>Action</th></tr></thead>
+            <tbody id="rapports-dash">
+              <tr><td colspan="6" style="text-align:center;color:#aaa;padding:20px">Aucun rapport</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== MAIN COURANTE ===== -->
+    <div id="page-mc" class="page-section">
+      <div class="section-title">Main Courante Officielle</div>
+      <div class="section-sub">Enregistrement des incidents et faits constatés en temps réel.</div>
+
+      <div class="card">
+        <div class="card-header"><span class="icon">✏️</span> Nouvelle entrée main courante</div>
+        <div class="card-body">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Agent rédacteur</label>
+              <input type="text" id="mc-agent" placeholder="Nom Prénom">
+            </div>
+            <div class="form-group">
+              <label>RIO</label>
+              <input type="text" id="mc-rio" placeholder="ex: 4521687">
+            </div>
+            <div class="form-group">
+              <label>Date</label>
+              <input type="date" id="mc-date">
+            </div>
+            <div class="form-group">
+              <label>Heure</label>
+              <input type="time" id="mc-heure">
+            </div>
+            <div class="form-group">
+              <label>Lieu</label>
+              <input type="text" id="mc-lieu" placeholder="Adresse ou secteur">
+            </div>
+            <div class="form-group">
+              <label>Catégorie</label>
+              <select id="mc-categorie">
+                <option>Incident mineur</option>
+                <option>Contrôle</option>
+                <option>Interpellation</option>
+                <option>Accident</option>
+                <option>Altercation</option>
+                <option>Autre</option>
+              </select>
+            </div>
+            <div class="form-group full">
+              <label>Description des faits</label>
+              <textarea id="mc-faits" rows="4" placeholder="Décrire les faits observés ou signalés..."></textarea>
+            </div>
+            <div class="form-group full">
+              <label>Mesures prises</label>
+              <textarea id="mc-mesures" rows="2" placeholder="Interpellation, verbalisation, renvoi..."></textarea>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="saveMC()">💾 Enregistrer l'entrée</button>
+            <button class="btn btn-secondary" onclick="genPDF_MC()">📄 Générer PDF officiel</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="icon">📋</span> Journal de main courante</div>
+        <div class="card-body">
+          <div class="search-bar">
+            <input type="text" id="mc-search" placeholder="Rechercher..." oninput="filterTable('mc-table-full', this.value)">
+            <input type="date" id="mc-filter-date">
+            <button class="btn btn-secondary btn-sm" onclick="filterMCDate()">Filtrer</button>
+          </div>
+          <table>
+            <thead><tr><th>N°</th><th>Date/Heure</th><th>Agent</th><th>Lieu</th><th>Catégorie</th><th>Faits</th><th>PDF</th></tr></thead>
+            <tbody id="mc-table-full">
+              <tr><td colspan="7" style="text-align:center;color:#aaa;padding:20px">Aucune entrée</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== PV ===== -->
+    <div id="page-pv" class="page-section">
+      <div class="section-title">Procès-Verbal d'Interpellation</div>
+      <div class="section-sub">Rédaction d'un PV officiel d'interpellation ou de contravention.</div>
+
+      <div class="card">
+        <div class="card-header"><span class="icon">📄</span> Rédiger un PV d'Interpellation</div>
+        <div class="card-body">
+          <div class="alert alert-info">ℹ️ Le numéro de procédure est généré automatiquement. Vous pouvez le modifier manuellement.</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>N° de procédure</label>
+              <input type="text" id="pv-num" class="proc-auto" readonly>
+            </div>
+            <div class="form-group">
+              <label>Date des faits</label>
+              <input type="date" id="pv-date">
+            </div>
+            <div class="form-group">
+              <label>Heure des faits</label>
+              <input type="time" id="pv-heure">
+            </div>
+            <div class="form-group">
+              <label>Lieu d'interpellation</label>
+              <input type="text" id="pv-lieu" placeholder="Adresse complète">
+            </div>
+          </div>
+          <hr class="separator">
+          <p style="font-size:12px;font-weight:700;color:var(--bleu-fonce);margin-bottom:12px;letter-spacing:0.5px;text-transform:uppercase">Identité de la personne interpellée</p>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Nom</label>
+              <input type="text" id="pv-nom" placeholder="NOM DE FAMILLE">
+            </div>
+            <div class="form-group">
+              <label>Prénom</label>
+              <input type="text" id="pv-prenom" placeholder="Prénom(s)">
+            </div>
+            <div class="form-group">
+              <label>Date de naissance</label>
+              <input type="date" id="pv-ddn">
+            </div>
+            <div class="form-group">
+              <label>Lieu de naissance</label>
+              <input type="text" id="pv-lnais" placeholder="Commune, pays">
+            </div>
+            <div class="form-group full">
+              <label>Adresse</label>
+              <input type="text" id="pv-adresse" placeholder="Adresse de résidence">
+            </div>
+          </div>
+          <hr class="separator">
+          <p style="font-size:12px;font-weight:700;color:var(--bleu-fonce);margin-bottom:12px;letter-spacing:0.5px;text-transform:uppercase">Agent rédacteur</p>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Nom de l'agent</label>
+              <input type="text" id="pv-agent" placeholder="Nom Prénom">
+            </div>
+            <div class="form-group">
+              <label>RIO</label>
+              <input type="text" id="pv-rio" placeholder="Numéro RIO">
+            </div>
+            <div class="form-group">
+              <label>Grade</label>
+              <select id="pv-grade">
+                <option>Gardien de la Paix</option>
+                <option>Brigadier</option>
+                <option>Brigadier-Chef</option>
+                <option>Major</option>
+                <option>Capitaine</option>
+                <option>Commandant</option>
+                <option>Lieutenant</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Unité</label>
+              <input type="text" id="pv-unite" placeholder="ex: BAC, CSP, BST...">
+            </div>
+          </div>
+          <hr class="separator">
+          <p style="font-size:12px;font-weight:700;color:var(--bleu-fonce);margin-bottom:12px;letter-spacing:0.5px;text-transform:uppercase">Éléments de l'infraction</p>
+          <div class="form-grid">
+            <div class="form-group full">
+              <label>Motif de l'interpellation / Infractions relevées</label>
+              <input type="text" id="pv-motif" placeholder="ex: Trafic de stupéfiants, violence, fuite...">
+            </div>
+            <div class="form-group full">
+              <label>Description détaillée des faits</label>
+              <textarea id="pv-faits" rows="5" placeholder="Décrire chronologiquement les faits constatés, les circonstances de l'interpellation, les éléments de preuve..."></textarea>
+            </div>
+            <div class="form-group full">
+              <label>Mesures prises</label>
+              <textarea id="pv-mesures" rows="2" placeholder="Placement en GAV, notification des droits, saisie d'objets..."></textarea>
+            </div>
+          </div>
+          <hr class="separator">
+          <p style="font-size:12px;font-weight:700;color:var(--bleu-fonce);margin-bottom:12px;letter-spacing:0.5px;text-transform:uppercase">Visa hiérarchique</p>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Officier responsable</label>
+              <input type="text" id="pv-officier" placeholder="Nom Prénom officier">
+            </div>
+            <div class="form-group">
+              <label>Grade officier</label>
+              <input type="text" id="pv-officier-grade" placeholder="ex: Commandant">
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="savePV()">💾 Enregistrer le PV</button>
+            <button class="btn btn-success" onclick="genPDF_PV()">📄 Générer PDF officiel</button>
+            <button class="btn btn-secondary" onclick="resetForm('pv')">🔄 Réinitialiser</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== PATROUILLE ===== -->
+    <div id="page-patrouille" class="page-section">
+      <div class="section-title">Fiche de Patrouille / Prise de Vacation</div>
+      <div class="section-sub">Enregistrement des prises de service et des patrouilles effectuées.</div>
+      <div class="card">
+        <div class="card-header"><span class="icon">🚔</span> Nouvelle fiche de vacation</div>
+        <div class="card-body">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>N° de procédure</label>
+              <input type="text" id="pat-num" class="proc-auto" readonly>
+            </div>
+            <div class="form-group">
+              <label>Date de la vacation</label>
+              <input type="date" id="pat-date">
+            </div>
+            <div class="form-group">
+              <label>Heure de prise de service</label>
+              <input type="time" id="pat-hdebut">
+            </div>
+            <div class="form-group">
+              <label>Heure de fin de service</label>
+              <input type="time" id="pat-hfin">
+            </div>
+          </div>
+          <hr class="separator">
+          <p style="font-size:12px;font-weight:700;color:var(--bleu-fonce);margin-bottom:12px;letter-spacing:0.5px;text-transform:uppercase">Équipage</p>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Agent 1 — Nom Prénom</label>
+              <input type="text" id="pat-a1" placeholder="Chef de bord">
+            </div>
+            <div class="form-group">
+              <label>RIO Agent 1</label>
+              <input type="text" id="pat-r1">
+            </div>
+            <div class="form-group">
+              <label>Grade Agent 1</label>
+              <input type="text" id="pat-g1" placeholder="ex: Brigadier-Chef">
+            </div>
+            <div class="form-group">
+              <label>Agent 2 — Nom Prénom</label>
+              <input type="text" id="pat-a2" placeholder="Équipier">
+            </div>
+            <div class="form-group">
+              <label>RIO Agent 2</label>
+              <input type="text" id="pat-r2">
+            </div>
+            <div class="form-group">
+              <label>Grade Agent 2</label>
+              <input type="text" id="pat-g2" placeholder="ex: Gardien de la Paix">
+            </div>
+          </div>
+          <hr class="separator">
+          <p style="font-size:12px;font-weight:700;color:var(--bleu-fonce);margin-bottom:12px;letter-spacing:0.5px;text-transform:uppercase">Moyen de transport</p>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Véhicule</label>
+              <input type="text" id="pat-vehicule" placeholder="ex: Peugeot 308, Renault...">
+            </div>
+            <div class="form-group">
+              <label>Immatriculation</label>
+              <input type="text" id="pat-immat" placeholder="ex: AA-123-BB">
+            </div>
+            <div class="form-group">
+              <label>Indicatif radio</label>
+              <input type="text" id="pat-indicatif" placeholder="ex: ALPHA-2, BRAVO-7">
+            </div>
+            <div class="form-group">
+              <label>Secteur de patrouille</label>
+              <input type="text" id="pat-secteur" placeholder="Zone géographique couverte">
+            </div>
+          </div>
+          <hr class="separator">
+          <div class="form-grid">
+            <div class="form-group full">
+              <label>Observations / incidents constatés</label>
+              <textarea id="pat-obs" rows="4" placeholder="Décrire les faits marquants, contrôles effectués, incidents constatés..."></textarea>
+            </div>
+          </div>
+          <hr class="separator">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Officier responsable</label>
+              <input type="text" id="pat-officier" placeholder="Nom Prénom">
+            </div>
+            <div class="form-group">
+              <label>Grade officier</label>
+              <input type="text" id="pat-off-grade" placeholder="ex: Commandant">
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="savePatrouille()">💾 Enregistrer la vacation</button>
+            <button class="btn btn-success" onclick="genPDF_Patrouille()">📄 Générer PDF officiel</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="icon">📊</span> Patrouilles enregistrées</div>
+        <div class="card-body">
+          <table>
+            <thead><tr><th>N°</th><th>Date</th><th>Équipage</th><th>Indicatif</th><th>Véhicule</th><th>Statut</th><th>PDF</th></tr></thead>
+            <tbody id="pat-table-full">
+              <tr><td colspan="7" style="text-align:center;color:#aaa;padding:20px">Aucune patrouille</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== GARDE À VUE ===== -->
+    <div id="page-gav" class="page-section">
+      <div class="section-title">Garde à Vue / Audition</div>
+      <div class="section-sub">Fiche officielle de garde à vue, notification des droits et suivi des auditions.</div>
+      <div class="card">
+        <div class="card-header"><span class="icon">🔒</span> Fiche de garde à vue</div>
+        <div class="card-body">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>N° de procédure</label>
+              <input type="text" id="gav-num" class="proc-auto" readonly>
+            </div>
+            <div class="form-group">
+              <label>Date de placement</label>
+              <input type="date" id="gav-date">
+            </div>
+            <div class="form-group">
+              <label>Heure de placement en GAV</label>
+              <input type="time" id="gav-hplacement">
+            </div>
+            <div class="form-group">
+              <label>Heure théorique de fin</label>
+              <input type="time" id="gav-hfin">
+            </div>
+          </div>
+          <hr class="separator">
+          <p style="font-size:12px;font-weight:700;color:var(--bleu-fonce);margin-bottom:12px;letter-spacing:0.5px;text-transform:uppercase">Identité du gardé à vue</p>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Nom</label>
+              <input type="text" id="gav-nom">
+            </div>
+            <div class="form-group">
+              <label>Prénom</label>
+              <input type="text" id="gav-prenom">
+            </div>
+            <div class="form-group">
+              <label>Date de naissance</label>
+              <input type="date" id="gav-ddn">
+            </div>
+            <div class="form-group">
+              <label>Lieu de naissance</label>
+              <input type="text" id="gav-lnais">
+            </div>
+            <div class="form-group full">
+              <label>Adresse</label>
+              <input type="text" id="gav-adresse">
+            </div>
+            <div class="form-group full">
+              <label>Motif de la garde à vue</label>
+              <textarea id="gav-motif" rows="2" placeholder="Infractions reprochées..."></textarea>
+            </div>
+          </div>
+          <hr class="separator">
+          <p style="font-size:12px;font-weight:700;color:var(--bleu-fonce);margin-bottom:12px;letter-spacing:0.5px;text-transform:uppercase">Droits notifiés (art. 63-1 CPP)</p>
+          <div class="form-grid-3">
+            <div class="form-group">
+              <label>Droit à un avocat</label>
+              <select id="gav-avocat">
+                <option>Oui — désigné</option>
+                <option>Oui — commis d'office</option>
+                <option>Non — renonciation</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Nom de l'avocat</label>
+              <input type="text" id="gav-avocat-nom" placeholder="Me ...">
+            </div>
+            <div class="form-group">
+              <label>Examen médical demandé</label>
+              <select id="gav-medecin">
+                <option>Non</option>
+                <option>Oui — médecin de garde</option>
+                <option>Oui — médecin désigné</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Notification à la famille</label>
+              <select id="gav-famille">
+                <option>Oui</option>
+                <option>Non — décision officier</option>
+                <option>Différé</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Droit de garder le silence</label>
+              <select id="gav-silence">
+                <option>Notifié et compris</option>
+                <option>Notifié — incompréhension</option>
+                <option>Interprète requis</option>
+              </select>
+            </div>
+          </div>
+          <hr class="separator">
+          <p style="font-size:12px;font-weight:700;color:var(--bleu-fonce);margin-bottom:12px;letter-spacing:0.5px;text-transform:uppercase">Auditions</p>
+          <div id="auditions-container">
+            <div class="form-grid" style="margin-bottom:10px">
+              <div class="form-group">
+                <label>Heure début audition 1</label>
+                <input type="time" id="gav-aud1-debut">
+              </div>
+              <div class="form-group">
+                <label>Heure fin audition 1</label>
+                <input type="time" id="gav-aud1-fin">
+              </div>
+              <div class="form-group full">
+                <label>Résumé audition 1</label>
+                <textarea id="gav-aud1-resume" rows="2" placeholder="Résumé des déclarations..."></textarea>
+              </div>
+            </div>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="addAudition()">➕ Ajouter une audition</button>
+          <hr class="separator">
+          <div class="form-grid">
+            <div class="form-group full">
+              <label>Issue de la garde à vue</label>
+              <select id="gav-issue">
+                <option>Déférement au parquet</option>
+                <option>Liberté sans suite</option>
+                <option>Prolongation accordée</option>
+                <option>Mise en examen</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Agent en charge</label>
+              <input type="text" id="gav-agent">
+            </div>
+            <div class="form-group">
+              <label>RIO</label>
+              <input type="text" id="gav-rio">
+            </div>
+            <div class="form-group">
+              <label>Officier responsable</label>
+              <input type="text" id="gav-officier">
+            </div>
+            <div class="form-group">
+              <label>Grade officier</label>
+              <input type="text" id="gav-off-grade">
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="saveGAV()">💾 Enregistrer la GAV</button>
+            <button class="btn btn-success" onclick="genPDF_GAV()">📄 Générer PDF officiel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== RAPPORT FORCE ===== -->
+    <div id="page-force" class="page-section">
+      <div class="section-title">Rapport d'Usage de Force</div>
+      <div class="section-sub">Rapport obligatoire lors de tout recours à la force ou à des armes.</div>
+      <div class="card">
+        <div class="card-header"><span class="icon">⚠️</span> Formulaire rapport d'usage de force</div>
+        <div class="card-body">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>N° de procédure</label>
+              <input type="text" id="force-num" class="proc-auto" readonly>
+            </div>
+            <div class="form-group">
+              <label>Date des faits</label>
+              <input type="date" id="force-date">
+            </div>
+            <div class="form-group">
+              <label>Heure des faits</label>
+              <input type="time" id="force-heure">
+            </div>
+            <div class="form-group">
+              <label>Lieu</label>
+              <input type="text" id="force-lieu">
+            </div>
+            <div class="form-group">
+              <label>Agent déclarant</label>
+              <input type="text" id="force-agent">
+            </div>
+            <div class="form-group">
+              <label>RIO</label>
+              <input type="text" id="force-rio">
+            </div>
+            <div class="form-group">
+              <label>Grade</label>
+              <input type="text" id="force-grade">
+            </div>
+            <div class="form-group">
+              <label>Unité</label>
+              <input type="text" id="force-unite">
+            </div>
+          </div>
+          <hr class="separator">
+          <p style="font-size:12px;font-weight:700;color:var(--bleu-fonce);margin-bottom:12px;letter-spacing:0.5px;text-transform:uppercase">Type de force employée</p>
+          <div class="form-grid-3">
+            <div class="form-group">
+              <label>Catégorie de force</label>
+              <select id="force-type">
+                <option>Force physique (immobilisation)</option>
+                <option>Force physique (clé de bras)</option>
+                <option>Matraque / Tonfa</option>
+                <option>Gaz CS / Lacrymo</option>
+                <option>LBD40 (Flash-ball)</option>
+                <option>Taser (pistolet à impulsion)</option>
+                <option>Arme de service (tir)</option>
+                <option>Chien de service (morsure)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Nombre de recours à la force</label>
+              <input type="number" id="force-nb" min="1" value="1">
+            </div>
+            <div class="form-group">
+              <label>Résistance de l'individu</label>
+              <select id="force-resistance">
+                <option>Passive</option>
+                <option>Active non violente</option>
+                <option>Active violente</option>
+                <option>Danger grave et imminent</option>
+              </select>
+            </div>
+          </div>
+          <hr class="separator">
+          <div class="form-grid">
+            <div class="form-group full">
+              <label>Circonstances de l'intervention</label>
+              <textarea id="force-circonstances" rows="4" placeholder="Décrire les faits ayant justifié le recours à la force, les sommations effectuées..."></textarea>
+            </div>
+            <div class="form-group full">
+              <label>Blessures / Dommages constatés</label>
+              <textarea id="force-blessures" rows="2" placeholder="Blessures sur l'agent, sur la personne, dégâts matériels..."></textarea>
+            </div>
+            <div class="form-group">
+              <label>Examen médical effectué</label>
+              <select id="force-medical">
+                <option>Oui — SAMU / sapeurs-pompiers</option>
+                <option>Oui — médecin de garde</option>
+                <option>Non — refus de la personne</option>
+                <option>Non — blessures légères</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Officier responsable</label>
+              <input type="text" id="force-officier">
+            </div>
+            <div class="form-group">
+              <label>Grade officier</label>
+              <input type="text" id="force-off-grade">
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="saveForce()">💾 Enregistrer le rapport</button>
+            <button class="btn btn-danger" onclick="genPDF_Force()">📄 Générer PDF officiel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== INTERVENTION ===== -->
+    <div id="page-intervention" class="page-section">
+      <div class="section-title">Rapport d'Intervention</div>
+      <div class="section-sub">Compte-rendu détaillé d'une intervention opérationnelle.</div>
+      <div class="card">
+        <div class="card-header"><span class="icon">🚨</span> Nouveau rapport d'intervention</div>
+        <div class="card-body">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>N° de procédure</label>
+              <input type="text" id="int-num" class="proc-auto" readonly>
+            </div>
+            <div class="form-group">
+              <label>Date d'intervention</label>
+              <input type="date" id="int-date">
+            </div>
+            <div class="form-group">
+              <label>Heure d'appel</label>
+              <input type="time" id="int-happel">
+            </div>
+            <div class="form-group">
+              <label>Heure d'arrivée sur les lieux</label>
+              <input type="time" id="int-harrivee">
+            </div>
+            <div class="form-group">
+              <label>Lieu d'intervention</label>
+              <input type="text" id="int-lieu">
+            </div>
+            <div class="form-group">
+              <label>Type d'intervention</label>
+              <select id="int-type">
+                <option>Altercation / Bagarre</option>
+                <option>Cambriolage</option>
+                <option>Accident de la route</option>
+                <option>Violence conjugale</option>
+                <option>Trafic de stupéfiants</option>
+                <option>Trouble à l'ordre public</option>
+                <option>Personne disparue</option>
+                <option>Autre</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Agent rédacteur</label>
+              <input type="text" id="int-agent">
+            </div>
+            <div class="form-group">
+              <label>RIO</label>
+              <input type="text" id="int-rio">
+            </div>
+            <div class="form-group full">
+              <label>Description de l'intervention</label>
+              <textarea id="int-desc" rows="5" placeholder="Déroulement chronologique de l'intervention..."></textarea>
+            </div>
+            <div class="form-group full">
+              <label>Suite donnée</label>
+              <textarea id="int-suite" rows="2" placeholder="Interpellation, PV, classement, renvoi vers autre service..."></textarea>
+            </div>
+            <div class="form-group">
+              <label>Officier responsable</label>
+              <input type="text" id="int-officier">
+            </div>
+            <div class="form-group">
+              <label>Grade officier</label>
+              <input type="text" id="int-off-grade">
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="saveIntervention()">💾 Enregistrer</button>
+            <button class="btn btn-success" onclick="genPDF_Intervention()">📄 Générer PDF officiel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== ARCHIVES ===== -->
+    <div id="page-archives" class="page-section">
+      <div class="section-title">Recherche & Archives</div>
+      <div class="section-sub">Consultez et filtrez l'ensemble des documents générés.</div>
+      <div class="card">
+        <div class="card-header"><span class="icon">🔍</span> Recherche avancée</div>
+        <div class="card-body">
+          <div class="form-grid-3">
+            <div class="form-group">
+              <label>N° de procédure</label>
+              <input type="text" id="arc-num" placeholder="ex: PV-2024-0001">
+            </div>
+            <div class="form-group">
+              <label>RIO agent</label>
+              <input type="text" id="arc-rio">
+            </div>
+            <div class="form-group">
+              <label>Type de rapport</label>
+              <select id="arc-type">
+                <option value="">— Tous —</option>
+                <option value="PV">PV d'Interpellation</option>
+                <option value="MC">Main Courante</option>
+                <option value="PAT">Patrouille</option>
+                <option value="GAV">Garde à Vue</option>
+                <option value="FORCE">Usage de Force</option>
+                <option value="INT">Intervention</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Date début</label>
+              <input type="date" id="arc-date-debut">
+            </div>
+            <div class="form-group">
+              <label>Date fin</label>
+              <input type="date" id="arc-date-fin">
+            </div>
+            <div class="form-group">
+              <label>Recherche libre</label>
+              <input type="text" id="arc-libre" placeholder="Nom, lieu, motif...">
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="searchArchives()">🔍 Rechercher</button>
+            <button class="btn btn-secondary" onclick="loadAllArchives()">📋 Tout afficher</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="icon">📁</span> Résultats</div>
+        <div class="card-body">
+          <table>
+            <thead><tr><th>N° Procédure</th><th>Type</th><th>Date</th><th>Agent / RIO</th><th>Objet</th><th>Visa</th><th>Action</th></tr></thead>
+            <tbody id="arc-results">
+              <tr><td colspan="7" style="text-align:center;color:#aaa;padding:20px">Lancer une recherche pour afficher les résultats</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== AGENTS ===== -->
+    <div id="page-agents" class="page-section">
+      <div class="section-title">Gestion des Agents</div>
+      <div class="section-sub">Ajouter, modifier ou supprimer des agents de la base de données.</div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><span class="icon">➕</span> Ajouter un agent</div>
+          <div class="card-body">
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Nom</label>
+                <input type="text" id="ag-nom">
+              </div>
+              <div class="form-group">
+                <label>Prénom</label>
+                <input type="text" id="ag-prenom">
+              </div>
+              <div class="form-group">
+                <label>Grade</label>
+                <select id="ag-grade">
+                  <option>Gardien de la Paix</option>
+                  <option>Brigadier</option>
+                  <option>Brigadier-Chef</option>
+                  <option>Major</option>
+                  <option>Capitaine</option>
+                  <option>Commandant</option>
+                  <option>Lieutenant</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>RIO</label>
+                <input type="text" id="ag-rio" placeholder="7 chiffres">
+              </div>
+              <div class="form-group">
+                <label>Unité</label>
+                <input type="text" id="ag-unite" placeholder="BAC, CSP, BST...">
+              </div>
+              <div class="form-group">
+                <label>Indicatif radio</label>
+                <input type="text" id="ag-indicatif" placeholder="ALPHA-1">
+              </div>
+            </div>
+            <div class="btn-row">
+              <button class="btn btn-primary" onclick="addAgent()">➕ Ajouter l'agent</button>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="icon">👮</span> Liste des agents</div>
+          <div class="card-body">
+            <table>
+              <thead><tr><th>Nom Prénom</th><th>Grade</th><th>RIO</th><th>Unité</th><th>Action</th></tr></thead>
+              <tbody id="agents-table"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== PROFIL ===== -->
+    <div id="page-profil" class="page-section">
+      <div class="section-title">Profil Agent</div>
+      <div class="section-sub">Vos informations de service et paramètres de compte.</div>
+      <div class="card">
+        <div class="card-header"><span class="icon">👮</span> Informations personnelles</div>
+        <div class="card-body">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Nom</label>
+              <input type="text" id="profil-nom" value="DUPONT">
+            </div>
+            <div class="form-group">
+              <label>Prénom</label>
+              <input type="text" id="profil-prenom" value="Martin">
+            </div>
+            <div class="form-group">
+              <label>Grade</label>
+              <select id="profil-grade">
+                <option>Gardien de la Paix</option>
+                <option selected>Brigadier-Chef</option>
+                <option>Major</option>
+                <option>Capitaine</option>
+                <option>Commandant</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>RIO</label>
+              <input type="text" id="profil-rio" value="4521687">
+            </div>
+            <div class="form-group">
+              <label>Unité</label>
+              <input type="text" id="profil-unite" value="BAC - Brigade Anti-Criminalité">
+            </div>
+            <div class="form-group">
+              <label>Indicatif radio</label>
+              <input type="text" id="profil-indicatif" value="ALPHA-7">
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="saveProfil()">💾 Enregistrer le profil</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MODAL VISA -->
+<div class="modal-overlay" id="modal-visa">
+  <div class="modal">
+    <div class="modal-header">
+      <span>🏛️ Apposition du visa hiérarchique</span>
+      <span class="modal-close" onclick="closeModal('modal-visa')">✕</span>
+    </div>
+    <div class="modal-body">
+      <div class="alert alert-info">Ce visa officialise le document et y apposera la signature de l'officier responsable.</div>
+      <div class="form-group" style="margin-bottom:12px">
+        <label>Officier signataire</label>
+        <input type="text" id="visa-officier" placeholder="Grade Nom Prénom">
+      </div>
+      <div class="form-group">
+        <label>Observations officier</label>
+        <textarea id="visa-obs" rows="3" placeholder="Visa accordé — RAS / observations particulières..."></textarea>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-success" onclick="applyVisa()">✅ Apposer le visa hiérarchique</button>
+        <button class="btn btn-secondary" onclick="closeModal('modal-visa')">Annuler</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ========== DATA STORE ==========
+let DB = {
+  mc: [], pv: [], patrouille: [], gav: [], force: [], intervention: [], agents: []
+};
+
+let currentAgent = { nom: 'DUPONT', prenom: 'Martin', grade: 'Brigadier-Chef', rio: '4521687', unite: 'BAC', indicatif: 'ALPHA-7' };
+
+let procCounters = { PV: 1, MC: 1, PAT: 1, GAV: 1, FORCE: 1, INT: 1 };
+
+function genProcNum(type) {
+  const y = new Date().getFullYear();
+  return `${type}-${y}-${String(procCounters[type]++).padStart(4,'0')}`;
+}
+
+// ========== UI ==========
+function showPage(id) {
+  document.querySelectorAll('.page-section').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  event.currentTarget.classList.add('active');
+  const titles = {
+    accueil: 'Tableau de bord',
+    mc: 'Main Courante',
+    pv: "PV d'Interpellation",
+    patrouille: 'Patrouille / Vacation',
+    gav: 'Garde à Vue',
+    force: "Usage de Force",
+    intervention: "Rapport d'Intervention",
+    archives: 'Recherche & Archives',
+    agents: 'Gestion des agents',
+    profil: 'Profil Agent'
+  };
+  document.getElementById('topbar-title').textContent = titles[id] || id;
+  if (id === 'accueil') refreshDashboard();
+  if (id === 'archives') loadAllArchives();
+  if (id === 'agents') renderAgentsTable();
+  // Auto-fill proc numbers
+  const procMap = { pv: 'pv-num', patrouille: 'pat-num', gav: 'gav-num', force: 'force-num', intervention: 'int-num' };
+  const typeMap = { pv: 'PV', patrouille: 'PAT', gav: 'GAV', force: 'FORCE', intervention: 'INT' };
+  if (procMap[id]) {
+    const el = document.getElementById(procMap[id]);
+    if (!el.value || el.dataset.auto) { el.value = genProcNum(typeMap[id]); el.dataset.auto = '1'; }
+  }
+  // Set today's date
+  const dateMap = { pv: 'pv-date', mc: 'mc-date', patrouille: 'pat-date', gav: 'gav-date', force: 'force-date', intervention: 'int-date' };
+  if (dateMap[id]) {
+    const el = document.getElementById(dateMap[id]);
+    if (!el.value) el.value = new Date().toISOString().split('T')[0];
+  }
+}
+
+// Clock
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent = now.toLocaleTimeString('fr-FR');
+  const opts = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+  document.getElementById('dashboard-date').textContent = now.toLocaleDateString('fr-FR', opts);
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+let pendingVisaDoc = null;
+
+function openVisaModal(doc) {
+  pendingVisaDoc = doc;
+  document.getElementById('modal-visa').classList.add('open');
+}
+
+function applyVisa() {
+  const officier = document.getElementById('visa-officier').value || 'Non renseigné';
+  const obs = document.getElementById('visa-obs').value;
+  if (pendingVisaDoc) {
+    pendingVisaDoc.visa = officier;
+    pendingVisaDoc.visa_obs = obs;
+    pendingVisaDoc.visa_date = new Date().toLocaleString('fr-FR');
+  }
+  closeModal('modal-visa');
+  showToast('✅ Visa hiérarchique apposé avec succès');
+  loadAllArchives();
+  refreshDashboard();
+}
+
+// ========== DASHBOARD ==========
+function refreshDashboard() {
+  document.getElementById('stat-pv').textContent = DB.pv.length;
+  document.getElementById('stat-gav').textContent = DB.gav.length;
+  document.getElementById('stat-pat').textContent = DB.patrouille.length;
+  document.getElementById('stat-force').textContent = DB.force.length;
+
+  // MC table
+  const tbody = document.getElementById('mc-table-dash');
+  const items = DB.mc.slice(-5).reverse();
+  tbody.innerHTML = items.length ? items.map(e =>
+    `<tr><td>${e.heure||'--:--'}</td><td>${e.agent}</td><td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${e.faits.substring(0,60)}...</td></tr>`
+  ).join('') : '<tr><td colspan="3" style="text-align:center;color:#aaa;padding:16px">Aucune entrée</td></tr>';
+
+  // Patrouille table
+  const ptbody = document.getElementById('pat-table-dash');
+  const pats = DB.patrouille.slice(-4).reverse();
+  ptbody.innerHTML = pats.length ? pats.map(p =>
+    `<tr><td>${p.a1}</td><td>${p.vehicule}</td><td>${p.indicatif}</td><td><span class="tag tag-vert">Service terminé</span></td></tr>`
+  ).join('') : '<tr><td colspan="4" style="text-align:center;color:#aaa;padding:16px">Aucune patrouille</td></tr>';
+
+  // Rapports
+  const rbody = document.getElementById('rapports-dash');
+  const all = getAllDocs().slice(-6).reverse();
+  rbody.innerHTML = all.length ? all.map(d =>
+    `<tr>
+      <td><span class="num-proc">${d.num}</span></td>
+      <td><span class="tag ${tagClass(d.type)}">${d.type}</span></td>
+      <td>${d.agent||'—'}</td>
+      <td>${d.date||'—'}</td>
+      <td><span class="tag ${d.visa ? 'tag-vert' : 'tag-or'}">${d.visa ? '✓ Visé' : 'En attente'}</span></td>
+      <td>
+        <button class="btn btn-secondary btn-sm" onclick='openVisaModal(${JSON.stringify(d)})'>Visa</button>
+      </td>
+    </tr>`
+  ).join('') : '<tr><td colspan="6" style="text-align:center;color:#aaa;padding:20px">Aucun rapport</td></tr>';
+}
+
+function tagClass(type) {
+  const m = { PV:'tag-bleu', MC:'tag-gris', PAT:'tag-vert', GAV:'tag-rouge', FORCE:'tag-rouge', INT:'tag-or' };
+  return m[type] || 'tag-gris';
+}
+
+function getAllDocs() {
+  const a = [];
+  DB.pv.forEach(d => a.push({ num: d.num, type: 'PV', agent: d.agent, date: d.date, visa: d.visa, _ref: d }));
+  DB.mc.forEach(d => a.push({ num: d.num, type: 'MC', agent: d.agent, date: d.date, visa: d.visa, _ref: d }));
+  DB.patrouille.forEach(d => a.push({ num: d.num, type: 'PAT', agent: d.a1, date: d.date, visa: d.visa, _ref: d }));
+  DB.gav.forEach(d => a.push({ num: d.num, type: 'GAV', agent: d.agent, date: d.date, visa: d.visa, _ref: d }));
+  DB.force.forEach(d => a.push({ num: d.num, type: 'FORCE', agent: d.agent, date: d.date, visa: d.visa, _ref: d }));
+  DB.intervention.forEach(d => a.push({ num: d.num, type: 'INT', agent: d.agent, date: d.date, visa: d.visa, _ref: d }));
+  return a;
+}
+
+// ========== FORMS — SAVE ==========
+function saveMC() {
+  const num = genProcNum('MC');
+  DB.mc.push({
+    num,
+    agent: v('mc-agent'), rio: v('mc-rio'),
+    date: v('mc-date'), heure: v('mc-heure'),
+    lieu: v('mc-lieu'), categorie: v('mc-categorie'),
+    faits: v('mc-faits'), mesures: v('mc-mesures'),
+    visa: null
+  });
+  updateMCTable();
+  showToast('✅ Entrée main courante enregistrée — ' + num);
+  ['mc-agent','mc-rio','mc-lieu','mc-faits','mc-mesures'].forEach(id => document.getElementById(id).value = '');
+}
+
+function savePV() {
+  DB.pv.push({
+    num: v('pv-num'), date: v('pv-date'), heure: v('pv-heure'), lieu: v('pv-lieu'),
+    nom: v('pv-nom'), prenom: v('pv-prenom'), ddn: v('pv-ddn'), lnais: v('pv-lnais'), adresse: v('pv-adresse'),
+    agent: v('pv-agent'), rio: v('pv-rio'), grade: v('pv-grade'), unite: v('pv-unite'),
+    motif: v('pv-motif'), faits: v('pv-faits'), mesures: v('pv-mesures'),
+    officier: v('pv-officier'), off_grade: v('pv-officier-grade'),
+    visa: null
+  });
+  showToast('✅ PV enregistré — ' + v('pv-num'));
+}
+
+function savePatrouille() {
+  DB.patrouille.push({
+    num: v('pat-num'), date: v('pat-date'), hdebut: v('pat-hdebut'), hfin: v('pat-hfin'),
+    a1: v('pat-a1'), r1: v('pat-r1'), g1: v('pat-g1'),
+    a2: v('pat-a2'), r2: v('pat-r2'), g2: v('pat-g2'),
+    vehicule: v('pat-vehicule'), immat: v('pat-immat'), indicatif: v('pat-indicatif'), secteur: v('pat-secteur'),
+    obs: v('pat-obs'), officier: v('pat-officier'), off_grade: v('pat-off-grade'),
+    visa: null
+  });
+  updatePatTable();
+  showToast('✅ Fiche vacation enregistrée — ' + v('pat-num'));
+}
+
+function saveGAV() {
+  DB.gav.push({
+    num: v('gav-num'), date: v('gav-date'), hplacement: v('gav-hplacement'), hfin: v('gav-hfin'),
+    nom: v('gav-nom'), prenom: v('gav-prenom'), ddn: v('gav-ddn'), lnais: v('gav-lnais'), adresse: v('gav-adresse'),
+    motif: v('gav-motif'), avocat: v('gav-avocat'), avocat_nom: v('gav-avocat-nom'),
+    medecin: v('gav-medecin'), famille: v('gav-famille'), silence: v('gav-silence'),
+    issue: v('gav-issue'), agent: v('gav-agent'), rio: v('gav-rio'),
+    officier: v('gav-officier'), off_grade: v('gav-off-grade'),
+    visa: null
+  });
+  showToast('✅ Fiche GAV enregistrée — ' + v('gav-num'));
+}
+
+function saveForce() {
+  DB.force.push({
+    num: v('force-num'), date: v('force-date'), heure: v('force-heure'), lieu: v('force-lieu'),
+    agent: v('force-agent'), rio: v('force-rio'), grade: v('force-grade'), unite: v('force-unite'),
+    type: v('force-type'), nb: v('force-nb'), resistance: v('force-resistance'),
+    circonstances: v('force-circonstances'), blessures: v('force-blessures'), medical: v('force-medical'),
+    officier: v('force-officier'), off_grade: v('force-off-grade'),
+    visa: null
+  });
+  showToast('✅ Rapport d\'usage de force enregistré — ' + v('force-num'));
+}
+
+function saveIntervention() {
+  DB.intervention.push({
+    num: v('int-num'), date: v('int-date'), happel: v('int-happel'), harrivee: v('int-harrivee'),
+    lieu: v('int-lieu'), type: v('int-type'), agent: v('int-agent'), rio: v('int-rio'),
+    desc: v('int-desc'), suite: v('int-suite'),
+    officier: v('int-officier'), off_grade: v('int-off-grade'),
+    visa: null
+  });
+  showToast('✅ Rapport d\'intervention enregistré — ' + v('int-num'));
+}
+
+function v(id) { const el = document.getElementById(id); return el ? el.value : ''; }
+
+// ========== TABLES ==========
+function updateMCTable() {
+  const tbody = document.getElementById('mc-table-full');
+  tbody.innerHTML = DB.mc.map((e,i) =>
+    `<tr>
+      <td><span class="num-proc">${e.num}</span></td>
+      <td>${e.date} ${e.heure}</td>
+      <td>${e.agent} <small style="color:#888">(${e.rio})</small></td>
+      <td>${e.lieu}</td>
+      <td><span class="tag tag-gris">${e.categorie}</span></td>
+      <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${e.faits.substring(0,60)}</td>
+      <td><button class="btn btn-secondary btn-sm" onclick="genPDF_MC_entry(${i})">PDF</button></td>
+    </tr>`
+  ).join('') || '<tr><td colspan="7" style="text-align:center;color:#aaa;padding:20px">Aucune entrée</td></tr>';
+}
+
+function updatePatTable() {
+  const tbody = document.getElementById('pat-table-full');
+  tbody.innerHTML = DB.patrouille.map((p,i) =>
+    `<tr>
+      <td><span class="num-proc">${p.num}</span></td>
+      <td>${p.date}</td>
+      <td>${p.a1} / ${p.a2}</td>
+      <td>${p.indicatif}</td>
+      <td>${p.vehicule}</td>
+      <td><span class="tag ${p.visa ? 'tag-vert' : 'tag-or'}">${p.visa ? '✓ Visé' : 'En attente'}</span></td>
+      <td><button class="btn btn-secondary btn-sm" onclick="genPDF_Patrouille_entry(${i})">PDF</button></td>
+    </tr>`
+  ).join('') || '<tr><td colspan="7" style="text-align:center;color:#aaa;padding:20px">Aucune patrouille</td></tr>';
+}
+
+// ========== AGENTS ==========
+function addAgent() {
+  DB.agents.push({
+    nom: v('ag-nom'), prenom: v('ag-prenom'),
+    grade: v('ag-grade'), rio: v('ag-rio'),
+    unite: v('ag-unite'), indicatif: v('ag-indicatif')
+  });
+  renderAgentsTable();
+  showToast('✅ Agent ajouté');
+}
+
+function renderAgentsTable() {
+  const tbody = document.getElementById('agents-table');
+  tbody.innerHTML = DB.agents.map((a,i) =>
+    `<tr>
+      <td>${a.prenom} ${a.nom}</td>
+      <td>${a.grade}</td>
+      <td><span class="num-proc">${a.rio}</span></td>
+      <td>${a.unite}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="removeAgent(${i})">🗑️</button></td>
+    </tr>`
+  ).join('') || '<tr><td colspan="5" style="text-align:center;color:#aaa;padding:20px">Aucun agent enregistré</td></tr>';
+}
+
+function removeAgent(i) { DB.agents.splice(i,1); renderAgentsTable(); }
+
+// ========== PROFIL ==========
+function saveProfil() {
+  currentAgent = {
+    nom: v('profil-nom'), prenom: v('profil-prenom'),
+    grade: v('profil-grade'), rio: v('profil-rio'),
+    unite: v('profil-unite'), indicatif: v('profil-indicatif')
+  };
+  document.getElementById('sb-name').textContent = currentAgent.prenom + ' ' + currentAgent.nom;
+  document.getElementById('sb-grade').textContent = currentAgent.grade;
+  document.getElementById('sb-rio').textContent = 'RIO : ' + currentAgent.rio;
+  showToast('✅ Profil mis à jour');
+}
+
+// ========== ARCHIVES ==========
+function loadAllArchives() { renderArchives(getAllDocs()); }
+
+function searchArchives() {
+  const num = v('arc-num').toLowerCase();
+  const rio = v('arc-rio').toLowerCase();
+  const type = v('arc-type');
+  const libre = v('arc-libre').toLowerCase();
+  let docs = getAllDocs();
+  if (num) docs = docs.filter(d => d.num.toLowerCase().includes(num));
+  if (rio) docs = docs.filter(d => (d._ref.rio||'').includes(rio));
+  if (type) docs = docs.filter(d => d.type === type);
+  if (libre) docs = docs.filter(d => JSON.stringify(d._ref).toLowerCase().includes(libre));
+  renderArchives(docs);
+}
+
+function renderArchives(docs) {
+  const tbody = document.getElementById('arc-results');
+  tbody.innerHTML = docs.length ? docs.map(d =>
+    `<tr>
+      <td><span class="num-proc">${d.num}</span></td>
+      <td><span class="tag ${tagClass(d.type)}">${d.type}</span></td>
+      <td>${d.date||'—'}</td>
+      <td>${d.agent||'—'} ${d._ref.rio ? '<small style="color:#888">('+d._ref.rio+')</small>' : ''}</td>
+      <td>${d._ref.motif || d._ref.faits?.substring(0,40) || d._ref.type || '—'}</td>
+      <td>${d.visa ? '<span class="tag tag-vert">✓ Visé par ' + d.visa + '</span>' : '<span class="tag tag-or">En attente</span>'}</td>
+      <td>
+        <button class="btn btn-secondary btn-sm" onclick="openVisaModal(DB.${d.type.toLowerCase() !== 'int' ? typeToKey(d.type) : 'intervention'}[${getDocIndex(d)}])">Visa</button>
+      </td>
+    </tr>`
+  ).join('') : '<tr><td colspan="7" style="text-align:center;color:#aaa;padding:24px">Aucun document trouvé</td></tr>';
+}
+
+function typeToKey(t) { return {PV:'pv',MC:'mc',PAT:'patrouille',GAV:'gav',FORCE:'force',INT:'intervention'}[t]||'pv'; }
+function getDocIndex(d) { const arr = DB[typeToKey(d.type)]; return arr.indexOf(d._ref); }
+
+function filterTable(id, q) {
+  const rows = document.querySelectorAll('#'+id+' tr');
+  rows.forEach(r => {
+    r.style.display = r.textContent.toLowerCase().includes(q.toLowerCase()) ? '' : 'none';
+  });
+}
+
+// ========== AUDITIONS ==========
+let audCount = 2;
+function addAudition() {
+  const n = audCount++;
+  const div = document.createElement('div');
+  div.className = 'form-grid';
+  div.style.marginBottom = '10px';
+  div.innerHTML = `
+    <div class="form-group">
+      <label>Heure début audition ${n}</label>
+      <input type="time" id="gav-aud${n}-debut">
+    </div>
+    <div class="form-group">
+      <label>Heure fin audition ${n}</label>
+      <input type="time" id="gav-aud${n}-fin">
+    </div>
+    <div class="form-group full">
+      <label>Résumé audition ${n}</label>
+      <textarea id="gav-aud${n}-resume" rows="2"></textarea>
+    </div>`;
+  document.getElementById('auditions-container').appendChild(div);
+}
+
+// ========== PDF GENERATION ==========
+const { jsPDF } = window.jspdf;
+
+function createPDFBase(title, num) {
+  const doc = new jsPDF({ format: 'a4', unit: 'mm' });
+  const w = 210, m = 20;
+
+  // Header background
+  doc.setFillColor(0, 31, 92);
+  doc.rect(0, 0, w, 38, 'F');
+
+  // RF header text
+  doc.setTextColor(255,255,255);
+  doc.setFontSize(7);
+  doc.setFont('helvetica','italic');
+  doc.text('REPUBLIQUE FRANÇAISE', w/2, 8, { align: 'center' });
+  doc.setFont('helvetica','normal');
+  doc.setFontSize(6);
+  doc.text('Liberté • Égalité • Fraternité', w/2, 13, { align: 'center' });
+
+  doc.setFontSize(8);
+  doc.setFont('helvetica','bold');
+  doc.text('MINISTÈRE DE L\'INTÉRIEUR', w/2, 19, { align: 'center' });
+  doc.text('DIRECTION GÉNÉRALE DE LA POLICE NATIONALE', w/2, 24, { align: 'center' });
+
+  doc.setFontSize(13);
+  doc.setFont('helvetica','bold');
+  doc.text(title.toUpperCase(), w/2, 33, { align: 'center' });
+
+  // Number
+  doc.setFillColor(240, 245, 255);
+  doc.rect(m, 44, 170, 10, 'F');
+  doc.setDrawColor(0,49,137);
+  doc.rect(m, 44, 170, 10, 'S');
+  doc.setTextColor(0,31,92);
+  doc.setFontSize(9);
+  doc.setFont('helvetica','bold');
+  doc.text(`N° PROCÉDURE : ${num}`, m + 4, 50.5);
+  doc.setFont('helvetica','normal');
+  doc.text(`Généré le : ${new Date().toLocaleDateString('fr-FR')} à ${new Date().toLocaleTimeString('fr-FR')}`, 160, 50.5, {align:'right'});
+
+  return { doc, y: 62, m };
+}
+
+function addField(doc, y, m, label, value, width, isRight) {
+  const x = isRight ? m + 90 : m;
+  const fw = width || 170;
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(7.5);
+  doc.setTextColor(0,31,92);
+  doc.text(label, x, y);
+  doc.setFont('helvetica','normal');
+  doc.setFontSize(9);
+  doc.setTextColor(30,30,30);
+  doc.setDrawColor(180,190,210);
+  doc.line(x, y+2, x + (isRight ? 80 : fw), y+2);
+  doc.text(value || '—', x, y+1);
+  return y + 10;
+}
+
+function addSection(doc, y, m, label) {
+  doc.setFillColor(0, 49, 137);
+  doc.rect(m, y, 170, 7, 'F');
+  doc.setTextColor(255,255,255);
+  doc.setFontSize(8.5);
+  doc.setFont('helvetica','bold');
+  doc.text(label.toUpperCase(), m+4, y+5);
+  return y + 13;
+}
+
+function addStamp(doc) {
+  // Circle stamp
+  const cx = 165, cy = 255, r = 18;
+  doc.setDrawColor(180, 0, 0);
+  doc.setLineWidth(1.2);
+  doc.circle(cx, cy, r, 'S');
+  doc.circle(cx, cy, r-2, 'S');
+  doc.setFontSize(5.5);
+  doc.setTextColor(180,0,0);
+  doc.setFont('helvetica','bold');
+  // Text around circle (approximation)
+  doc.text('POLICE NATIONALE • SERVICE ACTIF •', cx, cy-11, { align: 'center' });
+  doc.text('POLICE', cx, cy-2, { align: 'center' });
+  doc.text('NATIONALE', cx, cy+3, { align: 'center' });
+  doc.setFontSize(5);
+  doc.text('REPUBLIQUE FRANÇAISE', cx, cy+9, { align: 'center' });
+}
+
+function addVisaSection(doc, y, m, officier, obs, date) {
+  y += 6;
+  doc.setFillColor(245, 248, 252);
+  doc.rect(m, y, 170, 28, 'F');
+  doc.setDrawColor(0,49,137);
+  doc.rect(m, y, 170, 28, 'S');
+  doc.setTextColor(0,31,92);
+  doc.setFontSize(8.5);
+  doc.setFont('helvetica','bold');
+  doc.text('VISA HIÉRARCHIQUE', m+4, y+7);
+  doc.setFont('helvetica','normal');
+  doc.setFontSize(8);
+  doc.setTextColor(30,30,30);
+  doc.text(`Officier responsable : ${officier || '_______________________'}`, m+4, y+14);
+  doc.text(`Observations : ${obs || '_____________________________________________'}`, m+4, y+20);
+  if (date) doc.text(`Visé le : ${date}`, m+4, y+26);
+  return y + 34;
+}
+
+function addFooter(doc) {
+  doc.setFillColor(0,31,92);
+  doc.rect(0, 287, 210, 10, 'F');
+  doc.setTextColor(255,255,255);
+  doc.setFontSize(6);
+  doc.setFont('helvetica','italic');
+  doc.text('Document officiel — Police Nationale RP — Usage interne uniquement — Reproduction interdite', 105, 293, { align: 'center' });
+}
+
+// ===== PDF MC =====
+function genPDF_MC(idx) {
+  const d = idx !== undefined ? DB.mc[idx] : {
+    num: genProcNum('MC'), agent: v('mc-agent'), rio: v('mc-rio'),
+    date: v('mc-date'), heure: v('mc-heure'), lieu: v('mc-lieu'),
+    categorie: v('mc-categorie'), faits: v('mc-faits'), mesures: v('mc-mesures'),
+    visa: null
+  };
+  const {doc, m} = createPDFBase('MAIN COURANTE OFFICIELLE', d.num);
+  let y = 62;
+  y = addSection(doc, y, m, 'Informations générales');
+  y = addField(doc, y, m, 'Agent rédacteur', d.agent, 80); y -= 10;
+  y = addField(doc, y, m+90, 'RIO', d.rio, 80, true); y += 0;
+  y = addField(doc, y, m, 'Date', d.date, 80); y -= 10;
+  y = addField(doc, y, m+90, 'Heure', d.heure, 80, true);
+  y = addField(doc, y, m, 'Lieu', d.lieu);
+  y = addField(doc, y, m, 'Catégorie', d.categorie);
+  y = addSection(doc, y, m, 'Description des faits');
+  doc.setFontSize(9); doc.setTextColor(30,30,30); doc.setFont('helvetica','normal');
+  const lines = doc.splitTextToSize(d.faits || '—', 162);
+  doc.text(lines, m+4, y);
+  y += lines.length * 5 + 8;
+  y = addSection(doc, y, m, 'Mesures prises');
+  const mlines = doc.splitTextToSize(d.mesures || '—', 162);
+  doc.text(mlines, m+4, y);
+  y += mlines.length * 5 + 8;
+  addVisaSection(doc, y, m, d.visa, d.visa_obs, d.visa_date);
+  addStamp(doc);
+  addFooter(doc);
+  doc.save(`MainCourante_${d.num}.pdf`);
+  showToast('📄 PDF Main Courante généré');
+}
+
+function genPDF_MC_entry(i) { genPDF_MC(i); }
+
+// ===== PDF PV =====
+function genPDF_PV() {
+  const d = {
+    num: v('pv-num'), date: v('pv-date'), heure: v('pv-heure'), lieu: v('pv-lieu'),
+    nom: v('pv-nom'), prenom: v('pv-prenom'), ddn: v('pv-ddn'), lnais: v('pv-lnais'), adresse: v('pv-adresse'),
+    agent: v('pv-agent'), rio: v('pv-rio'), grade: v('pv-grade'), unite: v('pv-unite'),
+    motif: v('pv-motif'), faits: v('pv-faits'), mesures: v('pv-mesures'),
+    officier: v('pv-officier'), off_grade: v('pv-officier-grade'),
+  };
+  const {doc, m} = createPDFBase("PROCÈS-VERBAL D'INTERPELLATION", d.num);
+  let y = 62;
+  y = addSection(doc, y, m, "Éléments de l'interpellation");
+  y = addField(doc, y, m, 'Date des faits', d.date, 80); y -= 10;
+  y = addField(doc, y, m+90, 'Heure', d.heure, 80, true);
+  y = addField(doc, y, m, "Lieu d'interpellation", d.lieu);
+  y = addField(doc, y, m, 'Motif / Infractions', d.motif);
+  y = addSection(doc, y, m, 'Identité de la personne interpellée');
+  y = addField(doc, y, m, 'NOM', d.nom, 80); y -= 10;
+  y = addField(doc, y, m+90, 'Prénom', d.prenom, 80, true);
+  y = addField(doc, y, m, 'Date de naissance', d.ddn, 80); y -= 10;
+  y = addField(doc, y, m+90, 'Lieu de naissance', d.lnais, 80, true);
+  y = addField(doc, y, m, 'Adresse', d.adresse);
+  y = addSection(doc, y, m, 'Agent rédacteur');
+  y = addField(doc, y, m, 'Nom Prénom', d.agent, 80); y -= 10;
+  y = addField(doc, y, m+90, 'RIO', d.rio, 80, true);
+  y = addField(doc, y, m, 'Grade', d.grade, 80); y -= 10;
+  y = addField(doc, y, m+90, 'Unité', d.unite, 80, true);
+  y = addSection(doc, y, m, 'Description des faits');
+  doc.setFontSize(9); doc.setTextColor(30,30,30); doc.setFont('helvetica','normal');
+  const lines = doc.splitTextToSize(d.faits || '—', 162);
+  doc.text(lines, m+4, y);
+  y += lines.length * 5 + 8;
+  if (y < 220) {
+    y = addSection(doc, y, m, 'Mesures prises');
+    const ml = doc.splitTextToSize(d.mesures || '—', 162);
+    doc.text(ml, m+4, y);
+    y += ml.length * 5 + 8;
+  }
+  addVisaSection(doc, y, m, d.officier + (d.off_grade?' — '+d.off_grade:''), '', '');
+  addStamp(doc);
+  addFooter(doc);
+  doc.save(`PV_${d.num}.pdf`);
+  showToast('📄 PDF PV généré');
+}
+
+// ===== PDF PATROUILLE =====
+function genPDF_Patrouille(idx) {
+  const d = idx !== undefined ? DB.patrouille[idx] : {
+    num: v('pat-num'), date: v('pat-date'), hdebut: v('pat-hdebut'), hfin: v('pat-hfin'),
+    a1: v('pat-a1'), r1: v('pat-r1'), g1: v('pat-g1'),
+    a2: v('pat-a2'), r2: v('pat-r2'), g2: v('pat-g2'),
+    vehicule: v('pat-vehicule'), immat: v('pat-immat'), indicatif: v('pat-indicatif'), secteur: v('pat-secteur'),
+    obs: v('pat-obs'), officier: v('pat-officier'), off_grade: v('pat-off-grade'),
+  };
+  const {doc, m} = createPDFBase('FICHE DE PRISE DE VACATION / PATROUILLE', d.num);
+  let y = 62;
+  y = addSection(doc, y, m, 'Informations de vacation');
+  y = addField(doc, y, m, 'Date', d.date, 80); y -= 10;
+  y = addField(doc, y, m+90, 'Heure prise de service', d.hdebut, 80, true);
+  y = addField(doc, y, m, 'Heure fin de service', d.hfin, 80); y -= 10;
+  y = addField(doc, y, m+90, 'Secteur de patrouille', d.secteur, 80, true);
+  y = addSection(doc, y, m, 'Équipage');
+  y = addField(doc, y, m, 'Agent 1 (Chef de bord)', `${d.g1} ${d.a1}`, 80); y -= 10;
+  y = addField(doc, y, m+90, 'RIO', d.r1, 80, true);
+  y = addField(doc, y, m, 'Agent 2 (Équipier)', `${d.g2} ${d.a2}`, 80); y -= 10;
+  y = addField(doc, y, m+90, 'RIO', d.r2, 80, true);
+  y = addSection(doc, y, m, 'Moyen de transport');
+  y = addField(doc, y, m, 'Véhicule', d.vehicule, 80); y -= 10;
+  y = addField(doc, y, m+90, 'Immatriculation', d.immat, 80, true);
+  y = addField(doc, y, m, 'Indicatif radio', d.indicatif);
+  y = addSection(doc, y, m, 'Observations / Incidents');
+  doc.setFontSize(9); doc.setTextColor(30,30,30); doc.setFont('helvetica','normal');
+  const obs = doc.splitTextToSize(d.obs || 'Néant', 162);
+  doc.text(obs, m+4, y);
+  y += obs.length * 5 + 8;
+  addVisaSection(doc, y, m, (d.off_grade?d.off_grade+' ':'')+d.officier, d.visa_obs, d.visa_date);
+  addStamp(doc);
+  addFooter(doc);
+  doc.save(`Vacation_${d.num}.pdf`);
+  showToast('📄 PDF Fiche Vacation généré');
+}
+function genPDF_Patrouille_entry(i) { genPDF_Patrouille(i); }
+
+// ===== PDF GAV =====
+function genPDF_GAV() {
+  const d = {
+    num: v('gav-num'), date: v('gav-date'), hplacement: v('gav-hplacement'), hfin: v('gav-hfin'),
+    nom: v('gav-nom'), prenom: v('gav-prenom'), ddn: v('gav-ddn'), lnais: v('gav-lnais'), adresse: v('gav-adresse'),
+    motif: v('gav-motif'), avocat: v('gav-avocat'), avocat_nom: v('gav-avocat-nom'),
+    medecin: v('gav-medecin'), famille: v('gav-famille'), silence: v('gav-silence'),
+    issue: v('gav-issue'), agent: v('gav-agent'), rio: v('gav-rio'),
+    officier: v('gav-officier'), off_grade: v('gav-off-grade'),
+  };
+  const {doc, m} = createPDFBase('FICHE DE GARDE À VUE', d.num);
+  let y = 62;
+  y = addSection(doc, y, m, 'Placement en garde à vue');
+  y = addField(doc, y, m, 'Date de placement', d.date, 80); y -= 10;
+  y = addField(doc, y, m+90, 'Heure de placement', d.hplacement, 80, true);
+  y = addField(doc, y, m, 'Heure théorique de fin', d.hfin, 80); y -= 10;
+  y = addField(doc, y, m+90, 'Issue de la GAV', d.issue, 80, true);
+  y = addSection(doc, y, m, 'Identité du gardé à vue');
+  y = addField(doc, y, m, 'NOM', d.nom, 80); y -= 10;
+  y = addField(doc, y, m+90, 'Prénom', d.prenom, 80, true);
+  y = addField(doc, y, m, 'Date de naissance', d.ddn, 80); y -= 10;
+  y = addField(doc, y, m+90, 'Lieu de naissance', d.lnais, 80, true);
+  y = addField(doc, y, m, 'Adresse', d.adresse);
+  y = addSection(doc, y, m, 'Droits notifiés (art. 63-1 CPP)');
+  y = addField(doc, y, m, 'Droit à un avocat', d.avocat, 80); y -= 10;
+  y = addField(doc, y, m+90, "Nom de l'avocat", d.avocat_nom, 80, true);
+  y = addField(doc, y, m, 'Examen médical', d.medecin, 80); y -= 10;
+  y = addField(doc, y, m+90, 'Notification famille', d.famille, 80, true);
+  y = addField(doc, y, m, 'Droit au silence', d.silence);
+  y = addSection(doc, y, m, 'Motif de la garde à vue');
+  doc.setFontSize(9); doc.setTextColor(30,30,30);
+  const ml = doc.splitTextToSize(d.motif || '—', 162);
+  doc.text(ml, m+4, y); y += ml.length * 5 + 8;
+  y = addSection(doc, y, m, 'Agent en charge');
+  y = addField(doc, y, m, 'Nom Prénom', d.agent, 80); y -= 10;
+  y = addField(doc, y, m+90, 'RIO', d.rio, 80, true);
+  addVisaSection(doc, y, m, (d.off_grade?d.off_grade+' ':'')+d.officier, d.visa_obs, d.visa_date);
+  addStamp(doc);
+  addFooter(doc);
+  doc.save(`GAV_${d.num}.pdf`);
+  showToast('📄 PDF Garde à Vue généré');
+}
+
+// ===== PDF FORCE =====
+function genPDF_Force() {
+  const d = {
+    num: v('force-num'), date: v('force-date'), heure: v('force-heure'), lieu: v('force-lieu'),
+    agent: v('force-agent'), rio: v('force-rio'), grade: v('force-grade'), unite: v('force-unite'),
+    type: v('force-type'), nb: v('force-nb'), resistance: v('force-resistance'),
+    circonstances: v('force-circonstances'), blessures: v('force-blessures'), medical: v('force-medical'),
+    officier: v('force-officier'), off_grade: v('force-off-grade'),
+  };
+  const {doc, m} = createPDFBase("RAPPORT D'USAGE DE LA FORCE", d.num);
+  // Red alert band
+  doc.setFillColor(192, 57, 43);
+  doc.rect(m, 56, 170, 5, 'F');
+  doc.setTextColor(255,255,255); doc.setFontSize(7); doc.setFont('helvetica','bold');
+  doc.text('DOCUMENT CONFIDENTIEL — USAGE INTERNE POLICE NATIONALE', m+85, 60, {align:'center'});
+  let y = 67;
+  y = addSection(doc, y, m, 'Identification de l\'incident');
+  y = addField(doc, y, m, 'Date', d.date, 80); y -= 10;
+  y = addField(doc, y, m+90, 'Heure', d.heure, 80, true);
+  y = addField(doc, y, m, 'Lieu', d.lieu);
+  y = addSection(doc, y, m, 'Agent déclarant');
+  y = addField(doc, y, m, 'Nom Prénom', d.agent, 80); y -= 10;
+  y = addField(doc, y, m+90, 'RIO', d.rio, 80, true);
+  y = addField(doc, y, m, 'Grade', d.grade, 80); y -= 10;
+  y = addField(doc, y, m+90, 'Unité', d.unite, 80, true);
+  y = addSection(doc, y, m, 'Usage de la force');
+  y = addField(doc, y, m, 'Type de force', d.type, 80); y -= 10;
+  y = addField(doc, y, m+90, 'Nombre de recours', d.nb, 80, true);
+  y = addField(doc, y, m, 'Résistance de l\'individu', d.resistance);
+  y = addSection(doc, y, m, 'Circonstances');
+  doc.setFontSize(9); doc.setTextColor(30,30,30); doc.setFont('helvetica','normal');
+  const cl = doc.splitTextToSize(d.circonstances || '—', 162);
+  doc.text(cl, m+4, y); y += cl.length*5+8;
+  y = addSection(doc, y, m, 'Blessures / Dommages');
+  const bl = doc.splitTextToSize(d.blessures || 'Néant', 162);
+  doc.text(bl, m+4, y); y += bl.length*5+8;
+  addVisaSection(doc, y, m, (d.off_grade?d.off_grade+' ':'')+d.officier, '', '');
+  addStamp(doc);
+  addFooter(doc);
+  doc.save(`UsageForce_${d.num}.pdf`);
+  showToast('📄 PDF Rapport Usage de Force généré');
+}
+
+// ===== PDF INTERVENTION =====
+function genPDF_Intervention() {
+  const d = {
+    num: v('int-num'), date: v('int-date'), happel: v('int-happel'), harrivee: v('int-harrivee'),
+    lieu: v('int-lieu'), type: v('int-type'), agent: v('int-agent'), rio: v('int-rio'),
+    desc: v('int-desc'), suite: v('int-suite'),
+    officier: v('int-officier'), off_grade: v('int-off-grade'),
+  };
+  const {doc, m} = createPDFBase("RAPPORT D'INTERVENTION", d.num);
+  let y = 62;
+  y = addSection(doc, y, m, "Identification de l'intervention");
+  y = addField(doc, y, m, 'Date', d.date, 80); y -= 10;
+  y = addField(doc, y, m+90, "Heure d'appel", d.happel, 80, true);
+  y = addField(doc, y, m, "Heure d'arrivée", d.harrivee, 80); y -= 10;
+  y = addField(doc, y, m+90, "Type d'intervention", d.type, 80, true);
+  y = addField(doc, y, m, "Lieu d'intervention", d.lieu);
+  y = addSection(doc, y, m, 'Agent rédacteur');
+  y = addField(doc, y, m, 'Nom Prénom', d.agent, 80); y -= 10;
+  y = addField(doc, y, m+90, 'RIO', d.rio, 80, true);
+  y = addSection(doc, y, m, "Description de l'intervention");
+  doc.setFontSize(9); doc.setTextColor(30,30,30); doc.setFont('helvetica','normal');
+  const dl = doc.splitTextToSize(d.desc || '—', 162);
+  doc.text(dl, m+4, y); y += dl.length*5+8;
+  y = addSection(doc, y, m, 'Suite donnée');
+  const sl = doc.splitTextToSize(d.suite || '—', 162);
+  doc.text(sl, m+4, y); y += sl.length*5+8;
+  addVisaSection(doc, y, m, (d.off_grade?d.off_grade+' ':'')+d.officier, '', '');
+  addStamp(doc);
+  addFooter(doc);
+  doc.save(`Intervention_${d.num}.pdf`);
+  showToast('📄 PDF Rapport Intervention généré');
+}
+
+// ========== INIT ==========
+document.addEventListener('DOMContentLoaded', () => {
+  // Seed some demo data
+  const today = new Date().toISOString().split('T')[0];
+  DB.agents = [
+    { nom: 'DUPONT', prenom: 'Martin', grade: 'Brigadier-Chef', rio: '4521687', unite: 'BAC', indicatif: 'ALPHA-7' },
+    { nom: 'MARTIN', prenom: 'Sophie', grade: 'Gardien de la Paix', rio: '3847291', unite: 'CSP', indicatif: 'BRAVO-3' },
+    { nom: 'LEROY', prenom: 'Thomas', grade: 'Major', rio: '2954801', unite: 'BST', indicatif: 'CHARLIE-1' }
+  ];
+  renderAgentsTable();
+  refreshDashboard();
+});
+</script>
+</body>
+</html>
